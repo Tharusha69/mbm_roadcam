@@ -32,6 +32,7 @@ class _BulkScreenState extends State<BulkScreen> {
   TimeOfDay _start = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _end = TimeOfDay.fromDateTime(DateTime.now());
 
+  bool _alsoAlbum = true; // also keep a copy in the album when saving to gallery / sharing
   bool _working = false;
   int _done = 0;
   String _label = '';
@@ -86,7 +87,9 @@ class _BulkScreenState extends State<BulkScreen> {
     for (var i = 0; i < _files.length; i++) {
       try {
         final stamp = stampFor(time: times[i], date: iso, road: road, city: city, coords: LiveGps.coords, device: device);
-        if (action == 'album') {
+        final toAlbum = action == 'album' || _alsoAlbum;
+        Uint8List stampedBytes;
+        if (toAlbum) {
           final r = await renderPair(_files[i].path, stamp: stamp, quality: settings.quality);
           await store.addPhoto(
             original: r.original,
@@ -100,19 +103,20 @@ class _BulkScreenState extends State<BulkScreen> {
             route: _route,
             device: device,
           );
+          stampedBytes = r.stamped;
         } else {
-          final bytes = await renderStamped(_files[i].path, stamp, quality: settings.quality);
-          if (action == 'gallery') {
-            final f = File('${tmp.path}/bulk_${DateTime.now().microsecondsSinceEpoch}.jpg');
-            await f.writeAsBytes(bytes, flush: true);
-            await savePathToGallery(f.path);
-            try {
-              f.deleteSync();
-            } catch (_) {}
-          } else {
-            shareBytesList.add(bytes);
-            shareNames.add('RoadCam_${iso}_${times[i].replaceAll(RegExp(r'[: ]'), '-')}_${i + 1}.jpg');
-          }
+          stampedBytes = await renderStamped(_files[i].path, stamp, quality: settings.quality);
+        }
+        if (action == 'gallery') {
+          final f = File('${tmp.path}/bulk_${DateTime.now().microsecondsSinceEpoch}.jpg');
+          await f.writeAsBytes(stampedBytes, flush: true);
+          await savePathToGallery(f.path);
+          try {
+            f.deleteSync();
+          } catch (_) {}
+        } else if (action == 'share') {
+          shareBytesList.add(stampedBytes);
+          shareNames.add('RoadCam_${iso}_${times[i].replaceAll(RegExp(r'[: ]'), '-')}_${i + 1}.jpg');
         }
       } catch (e) {
         errors++;
@@ -134,7 +138,8 @@ class _BulkScreenState extends State<BulkScreen> {
     if (!mounted) return;
     setState(() => _working = false);
     final ok = _files.length - errors;
-    final where = action == 'album' ? 'added to the album' : (action == 'gallery' ? 'saved to gallery (Pictures/RoadCam)' : 'ready to share');
+    final extra = (action != 'album' && _alsoAlbum) ? ' + album' : '';
+    final where = action == 'album' ? 'added to the album' : (action == 'gallery' ? 'saved to gallery (Pictures/RoadCam)$extra' : 'shared$extra');
     toast(context, errors == 0 ? '✅ $ok photos $where' : '⚠️ $ok done, $errors failed', error: errors > 0 && ok == 0);
   }
 
@@ -243,6 +248,14 @@ class _BulkScreenState extends State<BulkScreen> {
               Text('Stamping $_done / ${_files.length} …$_label', textAlign: TextAlign.center),
               const SizedBox(height: 10),
             ],
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _alsoAlbum,
+              onChanged: (v) => setState(() => _alsoAlbum = v ?? true),
+              title: const Text('Also save to album', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Gallery / Share දුන්නාමත් album එකට save වෙනවා', style: TextStyle(fontSize: 12)),
+            ),
             FilledButton.icon(
               onPressed: _files.isEmpty ? null : () => _run('gallery'),
               icon: const Icon(Icons.download),
