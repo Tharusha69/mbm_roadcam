@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -30,6 +31,8 @@ class UpdateInfo {
 class Updater {
   /// Set by the workflow:  --dart-define=GITHUB_REPO=owner/repo
   static const repo = String.fromEnvironment('GITHUB_REPO', defaultValue: 'Tharusha69/ROADCAM');
+
+  static const _channel = MethodChannel('roadcam/installer');
 
   static Future<PackageInfo> info() => PackageInfo.fromPlatform();
 
@@ -111,6 +114,19 @@ class Updater {
       if (total > 0 && file.lengthSync() != total) throw Exception('Download incomplete, try again');
     } finally {
       client.close();
+    }
+
+    // Direct call to the system package installer (no "Open with" chooser).
+    try {
+      final r = await _channel.invokeMethod<String>('install', {'path': file.path});
+      if (r == 'ok') return;
+      if (r == 'need_permission') {
+        throw Exception('Allow "Install unknown apps" for Pro Road Cam in the screen that just opened, then press Update again.');
+      }
+    } on MissingPluginException {
+      // fall through to the generic opener
+    } on PlatformException {
+      // fall through to the generic opener
     }
 
     final res = await OpenFilex.open(file.path, type: 'application/vnd.android.package-archive');
