@@ -1,0 +1,82 @@
+name: Build Android APK (Flutter)
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'flutter_app/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:        # Actions tab -> "Build Android APK (Flutter)" -> Run workflow
+
+permissions:
+  contents: write           # needed to publish the GitHub Release (the in-app updater reads it)
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check signing key
+        run: |
+          if [ ! -f android/app/roadcam.keystore ]; then
+            echo "android/app/roadcam.keystore is missing - keep this file in the repo (it keeps updates installable over the old app)"; exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: stable
+          cache: true
+
+      - name: Create the Android project and copy the app into it
+        run: |
+          flutter create --org com.mbm --project-name roadcam --platforms=android --empty "$RUNNER_TEMP/rc"
+          rm -rf "$RUNNER_TEMP/rc/lib"
+          cp -r flutter_app/lib "$RUNNER_TEMP/rc/lib"
+          cp flutter_app/pubspec.yaml "$RUNNER_TEMP/rc/pubspec.yaml"
+          python3 flutter_app/tools/patch_android.py "$RUNNER_TEMP/rc" flutter_app/android_res
+
+      - name: Build release APK
+        run: |
+          cd "$RUNNER_TEMP/rc"
+          flutter pub get
+          flutter build apk --release \
+            --build-number=${{ github.run_number }} \
+            --build-name=1.0.${{ github.run_number }} \
+            --dart-define=GITHUB_REPO=${{ github.repository }}
+
+      # Same key on every build => the new APK installs OVER the old one
+      - name: Sign APK with the permanent key
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" sign \
+            --ks android/app/roadcam.keystore --ks-key-alias roadcam \
+            --ks-pass pass:roadcam2026 --key-pass pass:roadcam2026 \
+            --out RoadCam.apk "$RUNNER_TEMP/rc/build/app/outputs/flutter-apk/app-release.apk"
+          "$BT/apksigner" verify --print-certs RoadCam.apk | head -3
+
+      - name: Upload APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoadCam-apk
+          path: RoadCam.apk
+
+      - name: Publish GitHub Release (used by in-app update / re-install)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Pro Road Cam 1.0.${{ github.run_number }}
+          body: |
+            Pro Road Cam (Flutter) Android app.
+            versionCode=${{ github.run_number }}
+          files: RoadCam.apk
+          make_latest: true
