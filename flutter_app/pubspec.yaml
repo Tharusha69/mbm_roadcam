@@ -1,0 +1,25 @@
+name: roadcam
+description: Pro Road Cam - native Flutter app
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  camera: ^0.11.0+2
+  geolocator: ^13.0.2
+  image_picker: ^1.1.2
+  path_provider: ^2.1.5
+  shared_preferences: ^2.3.3
+  gal: ^2.3.1
+  share_plus: ^10.1.4
+  http: ^1.2.2
+  package_info_plus: ^8.1.2
+  open_filex: ^4.6.0
+  flutter_image_compress: ^2.3.0
+
+flutter:
+  uses-material-design: true
