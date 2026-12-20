@@ -156,7 +156,7 @@ Future<void> sharePhotos(List<Photo> list) async {
     await File(store.path(p.stamped)).copy(dst);
     files.add(XFile(dst, mimeType: 'image/jpeg'));
   }
-  await Share.shareXFiles(files, text: 'Pro Road Cam');
+  await Share.shareXFiles(files);
 }
 
 Future<void> shareBytes(List<Uint8List> list, List<String> names) async {
@@ -170,7 +170,7 @@ Future<void> shareBytes(List<Uint8List> list, List<String> names) async {
     await File(dst).writeAsBytes(list[i]);
     files.add(XFile(dst, mimeType: 'image/jpeg'));
   }
-  await Share.shareXFiles(files, text: 'Pro Road Cam');
+  await Share.shareXFiles(files);
 }
 
 /// Re-draw the stamp of [p] from its original file using the values currently stored in [p].
