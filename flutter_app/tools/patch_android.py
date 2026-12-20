@@ -35,12 +35,25 @@ open(manifest, 'w', encoding='utf-8').write(s)
 print('manifest patched')
 
 dst = os.path.join(proj, 'android', 'app', 'src', 'main', 'res')
+PNG = b'\x89PNG\r\n\x1a\n'
 if os.path.isdir(res):
-    for d in os.listdir(res):
+    for d in sorted(os.listdir(res)):
         src_dir = os.path.join(res, d)
-        if not os.path.isdir(src_dir):
+        if not (os.path.isdir(src_dir) and d.startswith('mipmap-')):
             continue
-        os.makedirs(os.path.join(dst, d), exist_ok=True)
+        out = os.path.join(dst, d)
+        os.makedirs(out, exist_ok=True)
         for f in os.listdir(src_dir):
-            shutil.copy(os.path.join(src_dir, f), os.path.join(dst, d, f))
+            fp = os.path.join(src_dir, f)
+            # phone uploads can mangle file names: detect PNG by content, always save as ic_launcher.png
+            if os.path.isfile(fp) and open(fp, 'rb').read(8) == PNG:
+                shutil.copy(fp, os.path.join(out, 'ic_launcher.png'))
+                break
     print('icons copied')
+
+# safety: Android resource merger only accepts .xml/.png - remove anything else
+for root, _, files in os.walk(dst):
+    for f in files:
+        if not f.lower().endswith(('.xml', '.png', '.webp', '.jpg')):
+            os.remove(os.path.join(root, f))
+            print('removed stray resource', os.path.join(root, f))
