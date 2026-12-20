@@ -222,7 +222,7 @@ class Store extends ChangeNotifier {
   }
 
   Future<void> shareBackup(File f) async {
-    await Share.shareXFiles([XFile(f.path, mimeType: 'application/octet-stream')], text: 'Road Cam backup');
+    await Share.shareXFiles([XFile(f.path, mimeType: 'application/octet-stream')]);
   }
 
   /// Merges a backup into the current album. Returns how many photos were added.
