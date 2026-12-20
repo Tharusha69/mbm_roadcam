@@ -38,6 +38,8 @@ class AppSettings extends ChangeNotifier {
   bool autoDate = true;
   String manualDate = '';
   String route = '';
+  bool grid = false;
+  int timer = 0; // self-timer seconds: 0, 3, 5, 10
 
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
@@ -57,6 +59,8 @@ class AppSettings extends ChangeNotifier {
     autoDate = _p.getBool('autoDate') ?? autoDate;
     manualDate = _p.getString('manualDate') ?? manualDate;
     route = _p.getString('route') ?? route;
+    grid = _p.getBool('grid') ?? grid;
+    timer = _p.getInt('timer') ?? timer;
     if (!aspects.containsKey(aspect)) aspect = '9:16';
     if (!accentDark.containsKey(accent)) accent = 'green';
   }
@@ -85,6 +89,8 @@ class AppSettings extends ChangeNotifier {
     _p.setBool('autoDate', autoDate);
     _p.setString('manualDate', manualDate);
     _p.setString('route', route);
+    _p.setBool('grid', grid);
+    _p.setInt('timer', timer);
   }
 
   Color accentFor(Brightness b) => (b == Brightness.dark ? accentDark : accentLight)[accent] ?? accentDark['green']!;
