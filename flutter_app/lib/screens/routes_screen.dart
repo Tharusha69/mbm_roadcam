@@ -91,3 +91,29 @@ class _RoutesScreenState extends State<RoutesScreen> {
     );
   }
 }
+
+/// Small dialog to create a route quickly. Returns the new (upper-cased) name, or null.
+Future<String?> promptNewRoute(BuildContext context) async {
+  final ctl = TextEditingController();
+  final name = await showDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('New route'),
+      content: TextField(
+        controller: ctl,
+        autofocus: true,
+        textCapitalization: TextCapitalization.characters,
+        decoration: const InputDecoration(hintText: 'e.g. PITIGALA - NIYAGAMA', border: OutlineInputBorder()),
+        onSubmitted: (v) => Navigator.pop(c, v),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(c, ctl.text), child: const Text('Add')),
+      ],
+    ),
+  );
+  if (name == null || name.trim().isEmpty) return null;
+  final n = name.trim().toUpperCase();
+  await store.addRoute(n); // if it already exists we just select it
+  return n;
+}

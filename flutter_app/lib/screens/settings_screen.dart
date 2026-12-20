@@ -263,8 +263,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               items: [
                 const DropdownMenuItem(value: '', child: Text('— none —')),
                 for (final r in store.routes) DropdownMenuItem(value: r.name, child: Text(r.name)),
+                const DropdownMenuItem(value: '__new__', child: Text('+ Add new route')),
               ],
-              onChanged: (v) => settings.update(() => settings.route = v ?? ''),
+              onChanged: (v) async {
+                if (v == '__new__') {
+                  final n = await promptNewRoute(context);
+                  if (n != null) settings.update(() => settings.route = n);
+                  return;
+                }
+                settings.update(() => settings.route = v ?? '');
+              },
             ),
             Align(
               alignment: Alignment.centerLeft,

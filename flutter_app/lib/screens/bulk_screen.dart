@@ -10,6 +10,7 @@ import '../settings.dart';
 import '../stamp.dart';
 import '../store.dart';
 import '../util.dart';
+import 'routes_screen.dart';
 
 /// Pick many photos from the gallery -> stamp them all with the same details and random times.
 class BulkScreen extends StatefulWidget {
@@ -201,8 +202,16 @@ class _BulkScreenState extends State<BulkScreen> {
               items: [
                 const DropdownMenuItem(value: '', child: Text('— none —')),
                 for (final r in store.routes) DropdownMenuItem(value: r.name, child: Text(r.name)),
+                const DropdownMenuItem(value: '__new__', child: Text('+ Add new route')),
               ],
-              onChanged: (v) => setState(() => _route = v ?? ''),
+              onChanged: (v) async {
+                if (v == '__new__') {
+                  final n = await promptNewRoute(context);
+                  if (n != null && mounted) setState(() => _route = n);
+                  return;
+                }
+                setState(() => _route = v ?? '');
+              },
             ),
             const SizedBox(height: 14),
             _title('Location'),

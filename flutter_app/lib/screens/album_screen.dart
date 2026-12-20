@@ -121,6 +121,16 @@ class _AlbumScreenState extends State<AlbumScreen> {
             for (final r in store.routes) ListTile(leading: const Icon(Icons.route_outlined), title: Text(r.name), onTap: () => Navigator.pop(c, r.name)),
             ListTile(
               leading: const Icon(Icons.add),
+              title: const Text('Add new route'),
+              onTap: () async {
+                Navigator.pop(c);
+                final n = await promptNewRoute(context);
+                if (n == null || !mounted) return;
+                await _applyRoute(list, n);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.settings_outlined),
               title: const Text('Manage routes…'),
               onTap: () {
                 Navigator.pop(c);
@@ -132,6 +142,10 @@ class _AlbumScreenState extends State<AlbumScreen> {
       ),
     );
     if (chosen == null) return;
+    await _applyRoute(list, chosen);
+  }
+
+  Future<void> _applyRoute(List<Photo> list, String chosen) async {
     await _guard(() async {
       for (final p in list) {
         p.route = chosen;
